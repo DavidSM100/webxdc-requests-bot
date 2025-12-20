@@ -2,6 +2,8 @@
 
 //@ts-check
 import BotCli from "dcbot-cli";
+import fetch from "node-fetch";
+import { useAgent } from "request-filtering-agent";
 
 const bot = new BotCli("webxdc-requests");
 const BODY_MAX_SIZE = 1024 * 1024 * 15;
@@ -55,6 +57,8 @@ async function getResponse(request) {
       method: request.method,
       headers: request.headers,
       body: requestBody,
+      //@ts-ignore
+      agent: useAgent(request.url),
     });
 
     let responseHeaders;
@@ -64,22 +68,19 @@ async function getResponse(request) {
 
     let responseBody;
     if (request.sendBody !== false && response.body) {
-      const reader = response.body.getReader();
       const chunks = [];
       let size = 0;
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        size += value.length;
+      for await (const chunk of response.body) {
+        size += chunk.length;
         if (size > BODY_MAX_SIZE) {
           throw new Error("Response body too big");
         }
 
-        chunks.push(value);
+        chunks.push(chunk);
       }
 
+      //@ts-ignore
       const body = Buffer.concat(chunks);
       if (request.responseBodyEncoding === "utf-8") {
         responseBody = body.toString("utf-8");
