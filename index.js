@@ -8,6 +8,17 @@ import { useAgent } from "request-filtering-agent";
 const bot = new BotCli("webxdc-requests");
 const BODY_MAX_SIZE = 1024 * 1024 * 15;
 
+const HELP = `This bot allows you to make http(s) requests (over email) from webxdcs using webxdc status updates.
+Just add a webxdc to a chat with this bot and use the API to make requests.
+
+For information about using the API or the bot source code see:
+https://github.com/DavidSM100/webxdc-requests-bot`;
+
+async function main() {
+ await setBotConfigs();
+ bot.start();
+}
+
 bot.on("WebxdcStatusUpdate", async (accountId, event) => {
   try {
     const serial = event.statusUpdateSerial - 1;
@@ -32,7 +43,7 @@ bot.on("WebxdcStatusUpdate", async (accountId, event) => {
   }
 });
 
-bot.start();
+main();
 
 /**
  *
@@ -101,5 +112,18 @@ async function getResponse(request) {
       id: request.id,
       error: String(err),
     };
+  }
+}
+
+
+async function setBotConfigs() {
+  const accountsIds = await bot.rpc.getAllAccountIds();
+  for (const accountId of accountsIds) {
+    if (!(await bot.rpc.getConfig(accountId, "displayname"))) {
+      await bot.rpc.setConfig(accountId, "displayname", "Webxdc Requests Bot");
+    }
+    if (!(await bot.rpc.getConfig(accountId, "selfstatus"))) {
+      await bot.rpc.setConfig(accountId, "selfstatus", HELP);
+    }
   }
 }
