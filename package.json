@@ -1,6 +1,6 @@
 {
   "name": "webxdc-requests-bot",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "description": "DeltaChat bot that allows Webxdcs to make http(s) requests",
   "type": "module",
   "main": "./index.js",
